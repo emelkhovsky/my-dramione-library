@@ -1,0 +1,2179 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#14251b" />
+  <title>Моя драмиона</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #12161a;
+      --panel: #1a2c21;
+      --panel-2: #203629;
+      --line: #88734e;
+      --line-soft: rgba(192, 164, 111, .28);
+      --gold: #c9ad72;
+      --gold-pale: #ecd99c;
+      --text: #eee5ce;
+      --muted: #a7ad9e;
+      --deep: #112018;
+      --shadow: #0c1210;
+    }
+
+    * { box-sizing: border-box; }
+    html { background: var(--ink); scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      background: var(--ink);
+      color: var(--text);
+      font: 16px/1.45 Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    button, input, select { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, input:focus-visible, select:focus-visible, .book:focus-visible {
+      outline: 2px solid var(--gold-pale);
+      outline-offset: 3px;
+    }
+
+    .app {
+      width: min(1740px, 100%);
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 28px clamp(18px, 3vw, 52px) 42px;
+    }
+
+    .topbar {
+      padding: 22px 24px;
+      border-radius: 24px 24px 0 0;
+      background: var(--panel);
+    }
+
+    .topbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .brand-block {
+      min-width: 0;
+      text-align: left;
+    }
+
+    .book-count {
+      display: block;
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: .78rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .library-hint-bar {
+      min-height: 24px;
+      display: flex;
+      align-items: center;
+      padding: 6px 36px 0;
+      background: transparent;
+      color: rgba(184,197,169,.62);
+      font-size: .72rem;
+      line-height: 1.3;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 0 0 auto;
+    }
+
+    .header-action {
+      width: 38px;
+      height: 38px;
+      min-height: 38px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line-soft);
+      border-radius: 50%;
+      background: #203328;
+      color: var(--gold-pale);
+      padding: 0;
+      cursor: pointer;
+      transition: border-color .2s ease, background .2s ease, transform .2s ease;
+      text-decoration: none;
+    }
+
+    .header-action svg { width: 18px; height: 18px; fill: currentColor; }
+
+    .header-action:hover { border-color: var(--gold); background: #294031; }
+    .header-action:active { transform: translateY(1px); }
+    .header-action.add { border-color: var(--gold); background: var(--gold); color: #242017; }
+    .header-home { display: none; }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0,0,0,0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .kicker {
+      margin: 0 0 8px;
+      color: var(--gold);
+      font-size: .73rem;
+      letter-spacing: .24em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      color: var(--gold);
+      font: 400 clamp(1.05rem, 3vw, 1.35rem)/1.2 Georgia, "Times New Roman", serif;
+      letter-spacing: .02em;
+      text-transform: none;
+    }
+
+    .reading-progress {
+      margin: 14px 0 0;
+      color: var(--gold);
+      font-size: clamp(.95rem, 1.5vw, 1.15rem);
+    }
+
+    .top-actions, .viewer-actions, .move-grid, .selection-actions {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .button {
+      min-height: 42px;
+      border: 1px solid var(--line-soft);
+      border-radius: 999px;
+      background: #22231f;
+      padding: 9px 16px;
+      cursor: pointer;
+      transition: border-color .2s ease, background .2s ease, transform .2s ease;
+    }
+
+    .button:hover { border-color: var(--gold); background: #292a25; }
+    .button:active { transform: translateY(1px); }
+    .button.primary { border-color: var(--gold); background: var(--gold); color: #242017; }
+    .button.primary:hover { background: var(--gold-pale); }
+    .icon-button {
+      width: 44px;
+      min-width: 44px;
+      height: 44px;
+      padding: 0;
+      display: grid;
+      place-items: center;
+      font-size: 1.25rem;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .workspace.editing {
+      grid-template-columns: minmax(0, 1fr) minmax(300px, 354px);
+    }
+
+    .library-card, .editor {
+      border: 1px solid var(--line-soft);
+      border-radius: 24px;
+      background: var(--panel);
+      overflow: hidden;
+    }
+
+    .library-card {
+      min-width: 0;
+      border: 0;
+      border-radius: 0 0 24px 24px;
+    }
+
+    .library-toolbar {
+      display: none;
+      justify-content: space-between;
+      gap: 18px;
+      align-items: center;
+      padding: 13px 15px 13px 18px;
+      border-bottom: 1px solid var(--line-soft);
+      background: #181916;
+    }
+
+    .library-meta { min-width: 0; }
+    .library-meta strong {
+      display: block;
+      color: var(--gold-pale);
+      font: 400 .96rem/1.2 Georgia, "Times New Roman", serif;
+    }
+    .library-meta span { color: var(--muted); font-size: .78rem; }
+
+    .hall-label {
+      min-width: 68px;
+      color: var(--muted);
+      text-align: center;
+      font-size: .78rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .library-viewport {
+      position: relative;
+      width: 100%;
+      overflow-x: hidden;
+      overflow-y: hidden;
+      scrollbar-width: thin;
+      scrollbar-color: var(--line) var(--deep);
+      overscroll-behavior-inline: contain;
+      scroll-snap-type: x mandatory;
+      background: linear-gradient(180deg, #14251b 0 68%, #172a1f 68% 100%);
+    }
+
+    .library-viewport::-webkit-scrollbar { height: 8px; }
+    .library-viewport::-webkit-scrollbar-track { background: var(--deep); }
+    .library-viewport::-webkit-scrollbar-thumb { background: var(--line); border-radius: 8px; }
+
+    .panorama {
+      display: grid;
+      grid-template-columns: minmax(320px, 1fr);
+      width: 100%;
+      padding: 6px 18px 22px;
+    }
+
+    .bookcase {
+      position: relative;
+      display: grid;
+      grid-template-rows: 52px;
+      min-width: 0;
+      padding: 0 16px 18px;
+      border: 2px solid #55472f;
+      border-radius: 0;
+      background: #13231a;
+      box-shadow: inset 0 0 0 5px rgba(8,17,12,.45);
+      scroll-snap-align: center;
+    }
+
+    .bookcase::before {
+      display: none;
+    }
+
+    .case-heading {
+      display: none;
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      color: var(--gold);
+      font: 400 .77rem/1 Georgia, "Times New Roman", serif;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+
+    .case-heading::before, .case-heading::after {
+      content: "✦";
+      font-size: .55rem;
+      opacity: .8;
+    }
+    .case-heading { display: none; }
+
+    .shelf {
+      position: relative;
+      min-width: 0;
+      min-height: 196px;
+      padding: 10px 8px 13px;
+      display: flex;
+      align-items: flex-end;
+      border-top: 1px solid rgba(201,173,114,.08);
+      transition: background .2s ease;
+    }
+
+    .shelf::after {
+      content: "";
+      position: absolute;
+      z-index: 3;
+      left: -4px;
+      right: -4px;
+      bottom: 0;
+      height: 13px;
+      border: 1px solid #75583a;
+      border-radius: 2px;
+      background: #6a4b31;
+      box-shadow: inset 0 3px 0 #9c7044, inset 0 -3px 0 #402d20;
+      pointer-events: none;
+    }
+
+    .shelf.drag-over { background: rgba(201,173,114,.08); }
+    .shelf-number {
+      position: absolute;
+      right: 8px;
+      top: 8px;
+      color: rgba(201,173,114,.28);
+      font-size: .68rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .shelf-books {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-start;
+      gap: 6px;
+      width: 100%;
+      height: 100%;
+      padding: 0 6px;
+    }
+
+    .book {
+      position: relative;
+      flex: 0 0 auto;
+      min-width: 42px;
+      max-width: 60px;
+      border: 1px solid color-mix(in srgb, var(--metal) 74%, #3b3326);
+      border-radius: 9px 9px 2px 2px;
+      background: var(--cover);
+      box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--cover) 78%, #fff 22%);
+      cursor: grab;
+      transition: transform .18s ease, filter .18s ease, box-shadow .18s ease;
+      isolation: isolate;
+      touch-action: none;
+    }
+
+    .book.direct-dragging {
+      z-index: 8;
+      opacity: .58;
+      filter: brightness(1.12);
+      transform: translateY(-8px) scale(1.04);
+      pointer-events: none;
+    }
+
+    .shelf.drag-over .shelf-books::after {
+      content: "";
+      position: absolute;
+      z-index: 20;
+      left: var(--drop-marker-x, 2px);
+      top: -26px;
+      bottom: 6px;
+      width: 5px;
+      border-radius: 99px;
+      background: #ffe69a;
+      box-shadow: 0 0 0 1px #8c6b31, 0 0 10px 3px rgba(255,222,128,.72);
+      pointer-events: none;
+      transition: left .07s ease-out;
+    }
+
+    .shelf.drag-over .shelf-books::before {
+      content: "✦";
+      position: absolute;
+      z-index: 21;
+      left: calc(var(--drop-marker-x, 2px) + 2.5px);
+      top: -39px;
+      color: #ffe69a;
+      font: 17px/1 Georgia, serif;
+      transform: translateX(-50%);
+      text-shadow: 0 0 7px rgba(255,226,145,.9);
+      pointer-events: none;
+      transition: left .07s ease-out;
+    }
+
+    .magic-sparkles {
+      position: absolute;
+      z-index: 25;
+      inset: -26px;
+      overflow: visible;
+      pointer-events: none;
+    }
+
+    .magic-sparkles i {
+      --dx: 0px;
+      --dy: -30px;
+      --spark-scale: 1;
+      position: absolute;
+      left: 50%;
+      top: 45%;
+      width: 9px;
+      height: 9px;
+      background: #ffe69a;
+      clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+      opacity: 0;
+      filter: drop-shadow(0 0 4px rgba(255,229,150,.9));
+      animation: sparkle-burst 1.8s ease-out both;
+    }
+
+    .magic-sparkles i:nth-child(1) { --dx:-34px; --dy:-78px; animation-delay:.02s; }
+    .magic-sparkles i:nth-child(2) { --dx:42px; --dy:-55px; --spark-scale:.75; animation-delay:.07s; }
+    .magic-sparkles i:nth-child(3) { --dx:-44px; --dy:22px; --spark-scale:.62; animation-delay:.12s; }
+    .magic-sparkles i:nth-child(4) { --dx:40px; --dy:32px; --spark-scale:.82; animation-delay:.17s; }
+    .magic-sparkles i:nth-child(5) { --dx:7px; --dy:-92px; --spark-scale:.55; animation-delay:.22s; }
+    .magic-sparkles i:nth-child(6) { --dx:-48px; --dy:-30px; --spark-scale:.68; animation-delay:.27s; }
+    .magic-sparkles i:nth-child(7) { --dx:50px; --dy:-10px; --spark-scale:.58; animation-delay:.32s; }
+    .magic-sparkles i:nth-child(8) { --dx:-12px; --dy:38px; --spark-scale:.72; animation-delay:.37s; }
+
+    @keyframes sparkle-burst {
+      0% { opacity: .95; transform: translate(0, 10px) scale(.28) rotate(0deg); }
+      28% { opacity: 1; transform: translate(0, 0) scale(var(--spark-scale)) rotate(18deg); }
+      72% { opacity: .9; }
+      100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(var(--spark-scale)) rotate(55deg); }
+    }
+
+    .book::before {
+      content: "";
+      position: absolute;
+      inset: 5px 3px;
+      border: 1px solid var(--metal);
+      border-radius: 5px 5px 1px 1px;
+      opacity: .86;
+      pointer-events: none;
+    }
+
+    .book::after {
+      content: "";
+      position: absolute;
+      left: 3px;
+      right: 3px;
+      top: 32px;
+      height: 1px;
+      background: var(--metal);
+      box-shadow: 0 calc(var(--book-h) - 65px) 0 var(--metal);
+      opacity: .86;
+      pointer-events: none;
+    }
+
+    .book:hover { transform: translateY(-5px); filter: brightness(1.09); }
+    .book:active { cursor: grabbing; }
+    .book.selected {
+      z-index: 4;
+      transform: translateY(-8px);
+      box-shadow: 0 0 0 3px var(--gold-pale), 0 9px 0 rgba(0,0,0,.24), inset 0 0 0 2px rgba(255,255,255,.18);
+    }
+
+    .book-ornament {
+      --icon-cutout: var(--cover);
+      position: absolute;
+      z-index: 2;
+      left: 50%;
+      width: 18px;
+      height: 18px;
+      display: grid;
+      place-items: center;
+      line-height: 0;
+      transform: translateX(-50%);
+      color: var(--metal);
+      pointer-events: none;
+    }
+
+    .book-ornament-top { top: 9.5px; }
+    .book-ornament-bottom { bottom: 9px; }
+
+    .book-title {
+      position: absolute;
+      z-index: 2;
+      top: 50%;
+      left: 50%;
+      width: calc(var(--book-h) - 82px);
+      height: calc(var(--book-w) - 10px);
+      overflow: hidden;
+      color: var(--book-text, #f0e6c8);
+      font: 400 clamp(.75rem, 2.4vw, .86rem)/1 Georgia, "Times New Roman", serif;
+      letter-spacing: .015em;
+      display: grid;
+      place-items: center;
+      transform: translate(-50%, -50%) rotate(-90deg);
+      pointer-events: none;
+    }
+
+    .book-title-text {
+      width: 100%;
+      max-height: 2.16em;
+      overflow: hidden;
+      text-align: center;
+      white-space: normal;
+      line-height: 1.08;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
+
+    .add-slot {
+      flex: 0 0 auto;
+      display: grid;
+      place-items: center;
+      border: 2px dashed rgba(160,177,142,.42);
+      border-radius: 10px 10px 3px 3px;
+      background: rgba(31,53,40,.72);
+      color: rgba(184,197,169,.62);
+      cursor: pointer;
+      font: 300 2rem/1 ui-sans-serif, sans-serif;
+      transition: border-color .2s ease, color .2s ease, background .2s ease;
+    }
+    .add-slot:hover { border-color: var(--gold); color: var(--gold-pale); background: #243c2e; }
+
+    body.shared-mode .header-actions,
+    body.shared-mode .add-slot { display: none; }
+    body.shared-mode .library-hint-bar { display: none; }
+    body.shared-mode .header-home { display: grid; }
+    body.shared-mode .book { cursor: pointer; }
+
+    .library-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 18px;
+      border-top: 1px solid var(--line-soft);
+      color: var(--muted);
+      font-size: .78rem;
+    }
+
+    .legend { display: flex; align-items: center; gap: 8px; }
+    .legend-mark {
+      width: 11px;
+      height: 16px;
+      border: 1px solid var(--gold);
+      border-radius: 3px 3px 1px 1px;
+      background: #774249;
+    }
+
+    .editor {
+      position: sticky;
+      top: 18px;
+      padding: 20px;
+      background: #17261d;
+    }
+
+    .editor:not(.has-selection) { display: none; }
+
+    .editor-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .sheet-close {
+      flex: 0 0 auto;
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line-soft);
+      border-radius: 50%;
+      background: #203328;
+      color: var(--gold-pale);
+      padding: 0;
+      cursor: pointer;
+    }
+
+    .sheet-close svg { width: 16px; height: 16px; fill: currentColor; }
+    .sheet-close:hover { border-color: var(--gold); background: #294031; }
+
+    .editor h2 {
+      margin: 0;
+      max-width: 230px;
+      color: var(--gold-pale);
+      font: 500 1.28rem/1.2 Georgia, "Times New Roman", serif;
+    }
+
+    .spine-preview-shell {
+      margin-bottom: 20px;
+    }
+
+    .spine-preview {
+      --preview-cover: #486b54;
+      --preview-metal: #d5b875;
+      --preview-text: #f0e6c8;
+      position: relative;
+      min-height: 72px;
+      display: grid;
+      grid-template-columns: 30px 1px minmax(0, 1fr) 1px 30px;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border: 1px solid var(--preview-metal);
+      border-radius: 8px 8px 3px 3px;
+      background: var(--preview-cover);
+      color: var(--preview-text);
+      box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--preview-cover) 74%, #fff 26%);
+      overflow: hidden;
+    }
+
+    .spine-preview::before {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border: 1px solid var(--preview-metal);
+      border-radius: 4px 4px 1px 1px;
+      opacity: .8;
+      pointer-events: none;
+    }
+
+    .spine-preview-divider {
+      width: 1px;
+      height: 38px;
+      background: var(--preview-metal);
+      opacity: .9;
+    }
+
+    .spine-preview-ornament {
+      --icon-cutout: var(--preview-cover);
+      z-index: 1;
+      width: 26px;
+      height: 26px;
+      display: grid;
+      place-items: center;
+      color: var(--preview-metal);
+    }
+
+    .spine-preview-title {
+      z-index: 1;
+      min-width: 0;
+      max-height: 2.3em;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      color: var(--preview-text);
+      font: 500 1rem/1.15 Georgia, "Times New Roman", serif;
+      text-align: center;
+    }
+
+    .editor-grid { display: grid; gap: 18px; }
+
+    .delete-book {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      border-color: #db776e;
+      background: #8f3d3c;
+      color: #fff4f1;
+      font-weight: 700;
+    }
+
+    .delete-book:hover {
+      border-color: #f09a91;
+      background: #a64c49;
+    }
+
+    .delete-book svg { width: 17px; height: 17px; fill: currentColor; }
+
+    .editor-section {
+      padding: 0;
+      border: 0;
+    }
+
+    .field-label, .section-title {
+      display: block;
+      margin: 0 0 10px;
+      color: var(--muted);
+      font-size: .82rem;
+    }
+
+    .text-input {
+      width: 100%;
+      min-height: 44px;
+      border: 1px solid var(--line-soft);
+      border-radius: 11px;
+      background: #141512;
+      color: var(--text);
+      padding: 10px 12px;
+    }
+
+    .description-input {
+      min-height: 82px;
+      resize: vertical;
+      line-height: 1.4;
+    }
+
+    .rating-control {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .rating-star {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line-soft);
+      border-radius: 10px;
+      background: #203328;
+      color: rgba(213,184,117,.28);
+      padding: 0;
+      cursor: pointer;
+      transition: color .16s ease, border-color .16s ease, background .16s ease, transform .16s ease;
+    }
+
+    .rating-star svg { width: 21px; height: 21px; fill: currentColor; }
+    .rating-star.active { border-color: var(--gold); background: #2a3d2f; color: var(--gold); }
+    .rating-star:hover { transform: translateY(-1px); border-color: var(--gold); color: var(--gold-pale); }
+
+    .metal-segments {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 3px;
+      padding: 3px;
+      border: 1px solid var(--line-soft);
+      border-radius: 13px;
+      background: #111a15;
+    }
+
+    .metal-option {
+      min-height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: .82rem;
+      transition: background .16s ease, color .16s ease, border-color .16s ease;
+    }
+
+    .metal-option::before {
+      content: "";
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--metal-chip);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.28), 0 0 0 1px rgba(0,0,0,.4);
+    }
+
+    .metal-option.active {
+      border-color: color-mix(in srgb, var(--metal-chip) 78%, #fff 22%);
+      background: #263a2d;
+      color: var(--text);
+      box-shadow: 0 1px 5px rgba(0,0,0,.22);
+    }
+
+    .palette {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+    }
+    .ornaments { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+
+    .swatch, .ornament {
+      aspect-ratio: 1;
+      min-width: 0;
+      border: 1px solid var(--line-soft);
+      background: var(--swatch, #222);
+      cursor: pointer;
+      transition: transform .15s ease, border-color .15s ease;
+    }
+
+    .swatch { border-radius: 50%; }
+    .ornament {
+      --icon-cutout: #213429;
+      display: grid;
+      place-items: center;
+      border-radius: 10px;
+      background: #213429;
+      color: var(--gold-pale);
+      font: 1.05rem/1 Georgia, "Times New Roman", serif;
+    }
+    .ornament.house-ornament {
+      align-content: center;
+      gap: 4px;
+    }
+    .ornament-label {
+      color: var(--gold-pale);
+      font: 500 .6rem/1 ui-sans-serif, system-ui, sans-serif;
+    }
+    .swatch:hover, .ornament:hover { transform: translateY(-2px); border-color: var(--gold); }
+    .swatch.active, .ornament.active { box-shadow: 0 0 0 2px var(--gold-pale); border-color: var(--ink); }
+    .ornament svg, .book-ornament svg, .spine-preview-ornament svg {
+      display: block;
+      fill: currentColor;
+      stroke: none;
+      overflow: visible;
+    }
+    .ornament svg .icon-cutout,
+    .book-ornament svg .icon-cutout,
+    .spine-preview-ornament svg .icon-cutout { fill: var(--icon-cutout); }
+    .ornament svg { width: 24px; height: 24px; }
+    .book-ornament svg { width: 15px; height: 15px; }
+    .spine-preview-ornament svg { width: 22px; height: 22px; }
+
+    .range-row { margin-top: 14px; }
+    .range-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+      color: var(--muted);
+      font-size: .82rem;
+    }
+    .range-value { color: var(--gold-pale); font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      width: 100%;
+      height: 5px;
+      appearance: none;
+      border-radius: 99px;
+      background: #32322c;
+      accent-color: var(--gold-pale);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      width: 18px;
+      height: 18px;
+      appearance: none;
+      border: 2px solid var(--panel);
+      border-radius: 50%;
+      background: var(--gold-pale);
+      box-shadow: 0 0 0 1px var(--gold);
+    }
+
+    .move-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .move-grid .button { border-radius: 11px; padding-inline: 8px; }
+    .selection-actions { flex: 0 0 auto; justify-content: flex-end; margin-left: auto; }
+    .selection-actions .button { min-width: 104px; padding: 9px 16px; justify-content: center; }
+
+    .editor-note {
+      margin: 12px 0 0;
+      color: #848176;
+      font-size: .72rem;
+    }
+
+    .viewer-actions { display: none; }
+    .mobile-toggle { display: none; }
+    .editor-footer { display: none; }
+
+    .toast {
+      position: fixed;
+      z-index: 20;
+      left: 50%;
+      bottom: 24px;
+      max-width: calc(100% - 32px);
+      transform: translate(-50%, 18px);
+      border: 1px solid var(--gold);
+      border-radius: 999px;
+      background: #29271f;
+      color: var(--gold-pale);
+      padding: 10px 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s ease, transform .2s ease;
+      box-shadow: 0 12px 40px rgba(0,0,0,.35);
+      font-size: .82rem;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    .modal-dialog {
+      width: min(420px, calc(100% - 28px));
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: #192b20;
+      color: var(--text);
+      padding: 0;
+      box-shadow: 0 24px 80px rgba(0,0,0,.62);
+    }
+
+    .modal-dialog::backdrop { background: rgba(8,13,10,.72); backdrop-filter: blur(3px); }
+    .modal-content { padding: 22px; }
+    .modal-content h2 {
+      margin: 0 0 8px;
+      color: var(--gold-pale);
+      font: 500 1.28rem/1.2 Georgia, "Times New Roman", serif;
+    }
+    .modal-copy { margin: 0 0 18px; color: var(--muted); font-size: .86rem; }
+    .modal-actions { display: grid; grid-template-columns: minmax(0,.82fr) minmax(0,1.18fr); gap: 9px; margin-top: 18px; }
+    .modal-actions .button { width: 100%; }
+    .modal-actions .confirm { border-color: var(--gold); background: var(--gold); color: #242017; font-weight: 700; }
+    .modal-actions .danger { border-color: #e1847b; background: #9c403e; color: #fff3ef; font-weight: 700; }
+    .modal-actions .danger:hover { border-color: #f1a099; background: #b4514d; }
+
+    .sheet-dialog {
+      position: fixed;
+      inset: auto 0 0;
+      width: min(520px, 100%);
+      max-width: none;
+      max-height: min(72dvh, 560px);
+      margin: 0 auto;
+      border: 1px solid var(--line);
+      border-bottom: 0;
+      border-radius: 22px 22px 0 0;
+      background: #17261d;
+      color: var(--text);
+      padding: 0;
+      overflow: hidden;
+      box-shadow: 0 -18px 58px rgba(0,0,0,.58);
+    }
+
+    .sheet-dialog::backdrop { background: rgba(8,13,10,.72); backdrop-filter: blur(3px); }
+    .sheet-dialog::before {
+      content: "";
+      position: absolute;
+      z-index: 2;
+      top: 8px;
+      left: 50%;
+      width: 38px;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(213,184,117,.32);
+      transform: translateX(-50%);
+    }
+
+    .sheet-content {
+      max-height: inherit;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sheet-header {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 26px 18px 16px;
+      background: #17261d;
+    }
+
+    .sheet-header h2 {
+      margin: 4px 0 0;
+      color: var(--gold-pale);
+      font: 500 1.25rem/1.25 Georgia, "Times New Roman", serif;
+      overflow-wrap: anywhere;
+    }
+
+    .sheet-body {
+      flex: 0 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 0 18px 4px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--line) transparent;
+    }
+
+    .book-info-description {
+      margin: 0;
+      color: var(--muted);
+      font-size: .88rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+
+    .book-info-description:empty { display: none; }
+
+    .book-info-rating {
+      margin-top: 14px;
+      color: var(--gold);
+      font-size: 1.22rem;
+      letter-spacing: .12em;
+    }
+
+    .book-info-rating.is-empty {
+      color: var(--muted);
+      font-size: .9rem;
+      letter-spacing: 0;
+    }
+
+    .sheet-footer {
+      flex: 0 0 auto;
+      padding: 12px 18px calc(16px + env(safe-area-inset-bottom));
+      background: #17261d;
+    }
+
+    .sheet-footer .button { width: 100%; min-height: 48px; }
+    .sheet-footer .confirm { border-color: var(--gold); background: var(--gold); color: #242017; font-weight: 700; }
+    .share-sheet .sheet-body { padding-bottom: 6px; }
+    .share-footer {
+      display: grid;
+      grid-template-columns: minmax(0,.82fr) minmax(0,1.18fr);
+      gap: 9px;
+    }
+
+    @media (max-width: 1000px) {
+      .workspace, .workspace.editing { grid-template-columns: 1fr; }
+      .editor { position: static; }
+      .editor h2 { max-width: none; }
+      .editor-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 18px 22px; }
+    }
+
+    @media (max-width: 680px) {
+      .app { padding: 20px 10px 112px; }
+      .topbar { padding: 15px 13px; border-radius: 20px 20px 0 0; }
+      .topbar-row { gap: 10px; }
+      h1 { font-size: clamp(1rem, 4.7vw, 1.18rem); }
+      .book-count { margin-top: 3px; font-size: .72rem; }
+      .header-actions { gap: 6px; }
+      .header-action { width: 34px; height: 34px; min-height: 34px; }
+      .library-hint-bar { min-height: 22px; padding: 4px 18px 0; }
+      .library-toolbar { align-items: flex-start; }
+      .panorama { grid-template-columns: 1fr; width: 100%; padding: 4px 8px 16px; }
+      .bookcase { min-height: 0; padding: 0 8px 18px; border-radius: 0; }
+      .shelf { padding-inline: 3px; }
+      .shelf-books { gap: 5px; padding-inline: 2px; }
+      .editor {
+        position: fixed;
+        z-index: 30;
+        inset: auto 0 0;
+        width: 100%;
+        height: auto;
+        max-height: calc(100dvh - 8px);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        padding: 0;
+        border-bottom: 0;
+        border-radius: 22px 22px 0 0;
+        transform: translateY(104%);
+        transition: transform .24s ease;
+        box-shadow: 0 -18px 50px rgba(0,0,0,.5);
+      }
+      .editor::before {
+        content: "";
+        position: absolute;
+        z-index: 2;
+        top: 8px;
+        left: 50%;
+        width: 38px;
+        height: 4px;
+        border-radius: 99px;
+        background: rgba(213,184,117,.32);
+        transform: translateX(-50%);
+      }
+      .editor.mobile-open { transform: translateY(0); }
+      .editor h2 { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .editor-header, .spine-preview-shell { flex: 0 0 auto; }
+      .editor-header { margin: 0; padding: 26px 16px 12px; background: #17261d; }
+      .spine-preview-shell { margin: 0; padding: 0 16px 16px; background: #17261d; }
+      .editor-grid {
+        flex: 0 1 auto;
+        min-height: 0;
+        grid-template-columns: 1fr;
+        align-content: start;
+        overflow-y: auto;
+        padding: 2px 16px 16px;
+        scrollbar-width: thin;
+        scrollbar-color: var(--line) transparent;
+      }
+      .editor-footer {
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+        gap: 10px;
+        padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+        background: #17261d;
+      }
+      .editor-footer .button {
+        width: 100%;
+        min-height: 48px;
+      }
+      .editor-cancel {
+        border-color: var(--line);
+        background: #203328;
+        color: var(--gold-pale);
+        font-weight: 600;
+      }
+      .editor-done {
+        border-color: var(--gold);
+        background: var(--gold);
+        color: #242017;
+        font-weight: 700;
+      }
+      .library-foot { display: none; }
+      .palette, .ornaments { gap: 9px; }
+    }
+
+    @media (max-width: 360px) {
+      h1 { font-size: .9rem; white-space: nowrap; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="topbar-row">
+        <div class="brand-block">
+          <h1 id="libraryTitle">Моя драмиона</h1>
+          <span class="book-count" id="bookCount" aria-live="polite"></span>
+        </div>
+        <div class="header-actions">
+          <button class="header-action add" id="headerAdd" type="button" aria-label="Добавить книгу" title="Добавить книгу">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3h3v7.5H21v3h-7.5V21h-3v-7.5H3v-3h7.5Z"/></svg>
+            <span class="sr-only">Добавить книгу</span>
+          </button>
+          <button class="header-action" id="headerShare" type="button" aria-label="Поделиться библиотекой" title="Поделиться библиотекой">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16a3 3 0 0 0-2.36 1.15L8.91 13.8a3.1 3.1 0 0 0 0-3.6l6.73-3.35A3 3 0 1 0 15 5c0 .19.02.38.05.56L8.34 8.91a3 3 0 1 0 0 6.18l6.71 3.35A3 3 0 1 0 18 16Z"/></svg>
+            <span class="sr-only">Поделиться библиотекой</span>
+          </button>
+        </div>
+        <a class="header-action header-home" id="headerHome" href="./" aria-label="В мою библиотеку" title="В мою библиотеку">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.2 12 3l9 8.2v9.3h-6v-6h-6v6H3Z"/></svg>
+          <span class="sr-only">В мою библиотеку</span>
+        </a>
+      </div>
+    </header>
+
+    <section class="workspace" aria-label="Интерактивная библиотека и редактор">
+      <div class="library-card">
+        <div class="library-viewport" id="viewport" tabindex="0" aria-label="Панорама библиотеки">
+          <div class="library-hint-bar" id="libraryHint">Порядок книг можно менять перетаскиванием</div>
+          <div class="panorama" id="panorama"></div>
+        </div>
+      </div>
+
+      <aside class="editor" aria-label="Редактор корешка">
+        <div class="editor-header">
+          <h2>Редактор корешка</h2>
+          <button class="sheet-close" id="editorClose" type="button" aria-label="Закрыть редактор">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.3 4.2 5.7 5.7 5.7-5.7 2.1 2.1-5.7 5.7 5.7 5.7-2.1 2.1-5.7-5.7-5.7 5.7-2.1-2.1 5.7-5.7-5.7-5.7Z"/></svg>
+          </button>
+        </div>
+
+        <div class="spine-preview-shell" aria-label="Предпросмотр корешка">
+          <div class="spine-preview" id="spinePreview">
+            <span class="spine-preview-ornament" id="previewOrnamentStart" aria-hidden="true"></span>
+            <span class="spine-preview-divider" aria-hidden="true"></span>
+            <span class="spine-preview-title" id="spinePreviewTitle"></span>
+            <span class="spine-preview-divider" aria-hidden="true"></span>
+            <span class="spine-preview-ornament" id="previewOrnamentEnd" aria-hidden="true"></span>
+          </div>
+        </div>
+
+        <div class="editor-grid">
+          <div class="editor-section">
+            <label class="field-label" for="titleInput">Название</label>
+            <input class="text-input" id="titleInput" maxlength="64" autocomplete="off" />
+          </div>
+
+          <div class="editor-section">
+            <label class="field-label" for="descriptionInput">Краткое описание</label>
+            <textarea class="text-input description-input" id="descriptionInput" maxlength="280" placeholder="Пара слов о фанфике"></textarea>
+          </div>
+
+          <div class="editor-section">
+            <span class="section-title" id="ratingLabel">Оценка</span>
+            <div class="rating-control" id="ratingControl" role="radiogroup" aria-labelledby="ratingLabel">
+              <button class="rating-star" type="button" data-rating="1" role="radio" aria-checked="false" aria-label="1 звезда"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9Z"/></svg></button>
+              <button class="rating-star" type="button" data-rating="2" role="radio" aria-checked="false" aria-label="2 звезды"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9Z"/></svg></button>
+              <button class="rating-star" type="button" data-rating="3" role="radio" aria-checked="false" aria-label="3 звезды"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9Z"/></svg></button>
+              <button class="rating-star" type="button" data-rating="4" role="radio" aria-checked="false" aria-label="4 звезды"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9Z"/></svg></button>
+              <button class="rating-star" type="button" data-rating="5" role="radio" aria-checked="false" aria-label="5 звёзд"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9Z"/></svg></button>
+            </div>
+          </div>
+
+          <div class="editor-section">
+            <span class="section-title">Цвет переплёта</span>
+            <div class="palette" id="palette" aria-label="Цвет переплёта"></div>
+          </div>
+
+          <div class="editor-section">
+            <span class="section-title">Орнамент</span>
+            <div class="ornaments" id="ornaments" aria-label="Орнамент"></div>
+          </div>
+
+          <div class="editor-section">
+            <span class="field-label" id="metalLabel">Тиснение и рамка</span>
+            <div class="metal-segments" id="metalControl" role="group" aria-labelledby="metalLabel">
+              <button class="metal-option" type="button" data-metal="#d5b875" style="--metal-chip:#d5b875" aria-pressed="false">Золото</button>
+              <button class="metal-option" type="button" data-metal="#c7c9c4" style="--metal-chip:#c7c9c4" aria-pressed="false">Серебро</button>
+            </div>
+          </div>
+
+          <button class="button delete-book" id="deleteBookButton" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l1 2h4v3H3V5h4Zm-3 7h14l-1 11H6Zm4 2v6h2v-6Zm4 0v6h2v-6Z"/></svg>
+            <span>Удалить фанфик</span>
+          </button>
+
+        </div>
+
+        <div class="editor-footer">
+          <button class="button editor-cancel" id="editorCancel" type="button">Отмена</button>
+          <button class="button editor-done" id="editorDone" type="button">Готово</button>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <dialog class="sheet-dialog share-sheet" id="shareDialog" aria-labelledby="shareTitle">
+    <form class="sheet-content" id="shareForm">
+      <div class="sheet-header">
+        <h2 id="shareTitle">Как вас зовут?</h2>
+        <button class="sheet-close" id="shareClose" type="button" aria-label="Закрыть">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.3 4.2 5.7 5.7 5.7-5.7 2.1 2.1-5.7 5.7 5.7 5.7-2.1 2.1-5.7-5.7-5.7 5.7-2.1-2.1 5.7-5.7-5.7-5.7Z"/></svg>
+        </button>
+      </div>
+      <div class="sheet-body">
+        <p class="modal-copy">Имя увидит человек, которому вы отправите библиотеку</p>
+        <label class="field-label" for="ownerNameInput">Ваше имя</label>
+        <input class="text-input" id="ownerNameInput" name="ownerName" maxlength="40" autocomplete="name" required />
+      </div>
+      <div class="sheet-footer share-footer">
+        <button class="button" id="shareCancel" type="button">Отмена</button>
+        <button class="button confirm" type="submit">Скопировать ссылку</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="sheet-dialog" id="bookInfoDialog" aria-labelledby="bookInfoHeading">
+    <div class="sheet-content">
+      <div class="sheet-header">
+        <h2 id="bookInfoHeading"></h2>
+        <button class="sheet-close" id="bookInfoClose" type="button" aria-label="Закрыть просмотр">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.3 4.2 5.7 5.7 5.7-5.7 2.1 2.1-5.7 5.7 5.7 5.7-2.1 2.1-5.7-5.7-5.7 5.7-2.1-2.1 5.7-5.7-5.7-5.7Z"/></svg>
+        </button>
+      </div>
+      <div class="sheet-body">
+        <p class="book-info-description" id="bookInfoDescription"></p>
+        <div class="book-info-rating" id="bookInfoRating" aria-label="Оценка фанфика"></div>
+      </div>
+      <div class="sheet-footer">
+        <button class="button confirm" id="addSharedBook" type="button">Добавить к себе</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="modal-dialog" id="deleteDialog" aria-labelledby="deleteTitle">
+    <div class="modal-content">
+      <h2 id="deleteTitle">Удалить фанфик?</h2>
+      <p class="modal-copy">Фанфик «<span id="deleteBookTitle"></span>» исчезнет из вашей библиотеки.</p>
+      <div class="modal-actions">
+        <button class="button" id="deleteCancel" type="button">Отмена</button>
+        <button class="button danger" id="deleteConfirm" type="button">Удалить</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (async () => {
+      const STORAGE_KEY = "my-dramione-library-v7-ru";
+      const SHARE_IDENTITY_KEY = "dramione-live-share-v1";
+      const API_ORIGIN = window.location.hostname === "emelkhovsky.github.io"
+        ? "https://my-dramione-library.kittie52nn.chatgpt.site"
+        : "";
+      const INITIAL_BOOKS_PER_SHELF = 5;
+      const INITIAL_SHELF_COUNT = 6;
+      const ADD_SLOT_HEIGHTS = [126, 146, 164, 138, 154];
+      const colors = ["#486b54", "#7d4149", "#3e5b79", "#a07743", "#735a84", "#33342f"];
+      const metals = ["#d5b875", "#c7c9c4"];
+      const ornamentOptions = [
+        { value: "moon", label: "Полумесяц", markup: '<svg viewBox="0 0 24 24"><g transform="translate(1.7 0)"><circle cx="10.3" cy="12" r="9"/><circle class="icon-cutout" cx="14.3" cy="8.2" r="6.4"/></g></svg>' },
+        { value: "spark", label: "Искра", markup: '<svg viewBox="0 0 24 24"><path d="M12 2 14.7 9.3 22 12l-7.3 2.7L12 22l-2.7-7.3L2 12l7.3-2.7Z"/></svg>' },
+        { value: "heart", label: "Сердце", markup: '<svg viewBox="0 0 24 24"><path d="M12 21S3 15.4 3 8.8C3 3.9 9.2 2 12 6.1 14.8 2 21 3.9 21 8.8 21 15.4 12 21 12 21Z"/></svg>' },
+        { value: "crown", label: "Корона", markup: '<svg viewBox="0 0 24 24"><path d="m3 7 4 4 5-7 5 7 4-4-2 12H5Z"/></svg>' },
+        { value: "flame", label: "Огонёк", markup: '<svg viewBox="0 0 24 24"><path d="M12 1c-3 4-4.2 7-2.8 10-2.1-1.2-3.1-3.2-3-5.3C3.2 9 2 12.2 2.8 16c.9 4.3 4.3 7 9.2 7 5.2 0 8.8-3.2 9.2-7.8.3-3.7-1.5-7.2-4.8-10.2.3 3-.7 5.5-2.8 7.4.8-4.6-.2-8.3-1.6-11.4Z"/></svg>' },
+        { value: "serpent", label: "Змея — Слизерин", house: "Змея", markup: '<svg viewBox="0 0 24 24"><path d="M16.8 2.5c-3.7-1.6-8.4.3-8.6 4.1-.2 3.4 2.8 4.3 5.1 5.4 1.5.7 2.7 1.5 2.5 3-.2 1.8-2.4 2.8-4.5 2.2-1.2-.3-2.2-1.2-2.9-2.3L4.8 17c1.4 2.7 4 4.4 7 4.5 4.7.2 8.3-2.6 8.2-6.5-.1-3.8-3.2-5.1-5.8-6.2-1.4-.6-2.3-1.1-2.2-2 .1-1.2 1.6-1.8 2.8-1.4l-.9 1.5 4.9-.5Z"/></svg>' },
+        { value: "lion", label: "Лев — Гриффиндор", house: "Лев", markup: '<svg viewBox="0 0 24 24"><path d="m12 2 2.4 2 3.2-.8.6 3.2L21 8l-1.2 3 1.7 2.7-2.8 1.8-.2 3.2-3.3-.3L12 22l-3.2-3.6-3.3.3-.2-3.2-2.8-1.8L4.2 11 3 8l2.8-1.6.6-3.2 3.2.8Z"/><path class="icon-cutout" d="M7.1 8.3 9 6.8l3 1.4 3-1.4 1.9 1.5-.8 7.6-4.1 3-4.1-3Z"/><path d="M8.2 9.3 9.4 8.2l2.6 1.2 2.6-1.2 1.2 1.1-.7 5.8-3.1 2.3-3.1-2.3Z"/><circle class="icon-cutout" cx="10" cy="12" r=".7"/><circle class="icon-cutout" cx="14" cy="12" r=".7"/><path class="icon-cutout" d="m10.5 14.3 1.5-.8 1.5.8-1.5 1.4Z"/></svg>' },
+        { value: "raven", label: "Ворон — Когтевран", house: "Ворон", markup: '<svg viewBox="0 0 24 24"><path d="M2 19.5 5.8 14c.4-4.5 3.4-7.7 7.6-8.3 1-2.4 3.8-4 6.6-2.4L23 7l-4.9 1.2 1.8 3.1-4.5.5c-.6 5-3.9 8.2-8.4 8.5L3 23l1.1-4Z"/><circle class="icon-cutout" cx="17.4" cy="6.4" r=".8"/></svg>' },
+        { value: "badger", label: "Барсук — Пуффендуй", house: "Барсук", markup: '<svg viewBox="0 0 24 24"><path d="M3 9.5 6.5 3 12 5.3 17.5 3 21 9.5 19.3 18c-2 3-4.5 4.5-7.3 4.5S6.7 21 4.7 18Z"/><path class="icon-cutout" d="M7 6.2 10 7.5 8.8 18 5.7 16.5Zm10 0-3 1.3L15.2 18l3.1-1.5Z"/><circle class="icon-cutout" cx="9.3" cy="13.2" r=".7"/><circle class="icon-cutout" cx="14.7" cy="13.2" r=".7"/><path class="icon-cutout" d="m9.7 17.2 2.3-1.1 2.3 1.1-2.3 2Z"/></svg>' }
+      ];
+      const caseTitles = ["Личная коллекция"];
+      const titles = [
+        "Скованные", "Аукцион", "Останься безымянным", "Изоляция", "Жди и надейся",
+        "Последствия", "Мера человека", "Исчезновения Драко Малфоя",
+        "Love and Other Historical Accidents", "Mortifying Ordeal", "Apple Pies and Other Amends",
+        "The Right Thing to Do", "All the Wrong Things", "Beginning and End", "The Gloriana Set",
+        "The Politician's Wife", "Timeless", "The Library", "The Eagle's Nest", "The Watergaw",
+        "Once More, With Feeling", "A Season for Setting Fires", "Seek and Find",
+        "Rosemary for Remembrance", "The Commoner's Guide", "The Green Girl", "Innocent Monsters",
+        "Soft As It Began", "Love in a Time of the Zombie Apocalypse", "The Darkwood Wand",
+        "Bending Light", "Falling Dark", "The Erised Effect", "The Alkahest", "Aurelian",
+        "Secrets and Masks", "Breath Mints / Battle Scars", "The Fixer-Upper Club", "An Ever-Fixed Mark",
+        "Détraquée", "Green Light", "Lionheart", "From Wiltshire, With Love", "Things We're All Too Young to Know",
+        "Perfectly in Pieces", "Love in the Library", "The Silver Thread", "A Study in Patience",
+        "Letters After Midnight", "The Winter Archive", "A Matter of Memory", "Under a Quiet Moon",
+        "The Long Way Home", "Ink and Laurel", "Borrowed Hours", "The Unsaid Spell",
+        "A Room of Vellum", "The Last Constellation", "A Familiar Silence", "The Bookbinder's Promise",
+        "House of Small Mercies", "The Seventh Shelf", "Gold Between the Pages", "A Very Private Library",
+        "The Shape of Returning", "The Atlas of Us", "A Theory of Tenderness", "After All This Time",
+        "The Candle and the Key", "The Archive at Dusk", "Notes in the Margin", "The Quietest Magic"
+      ];
+
+      const $ = (selector) => document.querySelector(selector);
+      const panorama = $("#panorama");
+      const viewport = $("#viewport");
+      const toast = $("#toast");
+      let selectedId = null;
+      let shelfCount = INITIAL_SHELF_COUNT;
+      let toastTimer = null;
+      let editorSnapshot = null;
+      let suppressBookClick = false;
+      let sparklingBookId = null;
+      let sparkleTimer = null;
+      let viewedSharedBookId = null;
+      let activeDragId = null;
+      let shareSyncTimer = null;
+      let shareSyncChain = Promise.resolve();
+
+      function seedBooks() {
+        return [];
+      }
+
+      function normalizedOrnament(value) {
+        if (value === "star") return "heart";
+        return ornamentOptions.some((option) => option.value === value) ? value : "heart";
+      }
+
+      function normalizedMetal(value) {
+        return metals.includes(value) ? value : metals[0];
+      }
+
+      function bookTextColor(metal) {
+        return normalizedMetal(metal) === metals[1] ? "#e4eef2" : "#f0e6c8";
+      }
+
+      function normalizeBook(book) {
+        return {
+          ...book,
+          title: typeof book.title === "string" && book.title.trim() ? book.title.trim().slice(0, 64) : "Без названия",
+          description: typeof book.description === "string" ? book.description.slice(0, 280) : "",
+          rating: Math.max(0, Math.min(5, Math.round(Number(book.rating) || 0))),
+          ornament: normalizedOrnament(book.ornament),
+          metal: normalizedMetal(book.metal)
+        };
+      }
+
+      function decodeSnapshot(value) {
+        const padded = value.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((value.length + 3) % 4);
+        const binary = atob(padded);
+        const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+        return JSON.parse(new TextDecoder().decode(bytes));
+      }
+
+      function normalizeSharedSnapshot(parsed, visibleId) {
+        if (typeof parsed?.owner !== "string" || !parsed.owner.trim() || parsed.owner.trim().length > 40) return null;
+        if (!Array.isArray(parsed.books) || parsed.books.length > 200) return null;
+        const sharedBooks = parsed.books.map((book, index) => ({
+          id: `shared-${index + 1}`,
+          title: typeof book.title === "string" && book.title.trim() ? book.title.trim().slice(0, 64) : "Без названия",
+          description: typeof book.description === "string" ? book.description.slice(0, 280) : "",
+          rating: Math.max(0, Math.min(5, Math.round(Number(book.rating) || 0))),
+          color: colors.includes(book.color) ? book.color : colors[0],
+          ornament: normalizedOrnament(book.ornament),
+          metal: normalizedMetal(book.metal),
+          shelf: 0,
+          position: index
+        }));
+        return { id: visibleId, owner: parsed.owner.trim(), books: sharedBooks };
+      }
+
+      function readLegacySnapshot(visibleId) {
+        try {
+          if (window.location.hash.length > 120000) return null;
+          const encoded = new URLSearchParams(window.location.hash.slice(1)).get("snapshot");
+          if (!encoded) return null;
+          const parsed = decodeSnapshot(encoded);
+          if (parsed?.v !== 1 || typeof parsed.id !== "string" || parsed.id !== visibleId) return null;
+          return normalizeSharedSnapshot(parsed, visibleId);
+        } catch (_) {
+          return null;
+        }
+      }
+
+      async function readSharedLibrary(visibleId) {
+        if (!visibleId) return null;
+        const legacy = readLegacySnapshot(visibleId);
+        if (legacy) return legacy;
+        if (!/^[A-F0-9]{12}$/.test(visibleId)) return null;
+        try {
+          const response = await fetch(`${API_ORIGIN}/api/libraries/${visibleId}`, { cache: "no-store" });
+          if (!response.ok) return null;
+          return normalizeSharedSnapshot(await response.json(), visibleId);
+        } catch (_) {
+          return null;
+        }
+      }
+
+      const requestedSharedId = new URL(window.location.href).searchParams.get("library");
+      const loadedSharedSnapshot = await readSharedLibrary(requestedSharedId);
+      const sharedMode = Boolean(requestedSharedId);
+      const sharedSnapshot = loadedSharedSnapshot || (sharedMode
+        ? { id: requestedSharedId, owner: "Библиотека недоступна", books: [] }
+        : null);
+      document.body.classList.toggle("shared-mode", sharedMode);
+      $("#headerHome").href = `${window.location.origin}${window.location.pathname}`;
+
+      function loadBooks() {
+        if (sharedMode) return sharedSnapshot.books.map(normalizeBook);
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+          if (Array.isArray(saved)) return saved.map(normalizeBook);
+        } catch (error) {
+          console.info("Library starts with demo books.", error);
+        }
+        return seedBooks();
+      }
+
+      let books = loadBooks();
+      shelfCount = requiredShelfCount(books);
+      selectedId = null;
+
+      function selectedBook() { return books.find((book) => book.id === selectedId); }
+      function saveBooks() {
+        if (!sharedMode) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(books));
+          scheduleSharedSync();
+        }
+      }
+      function orderedBooks() { return [...books].sort((a, b) => a.shelf - b.shelf || a.position - b.position); }
+
+      function shareableBooks() {
+        return orderedBooks().map((book) => ({
+          title: book.title,
+          description: book.description,
+          rating: book.rating,
+          color: book.color,
+          ornament: normalizedOrnament(book.ornament),
+          metal: normalizedMetal(book.metal)
+        }));
+      }
+
+      function getShareIdentity() {
+        try {
+          const value = JSON.parse(localStorage.getItem(SHARE_IDENTITY_KEY));
+          if (/^[A-F0-9]{12}$/.test(value?.id) && /^[a-f0-9]{64}$/.test(value?.token)) return value;
+        } catch (_) { /* A fresh share identity will be created. */ }
+        return null;
+      }
+
+      function createWriteToken() {
+        const bytes = crypto.getRandomValues(new Uint8Array(32));
+        return [...bytes].map((value) => value.toString(16).padStart(2, "0")).join("");
+      }
+
+      async function syncSharedLibrary(owner, identity) {
+        const response = await fetch(`${API_ORIGIN}/api/libraries/${identity.id}`, {
+          method: "PUT",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ owner, writeToken: identity.token, books: shareableBooks() })
+        });
+        if (!response.ok) throw new Error(`Shared library update failed: ${response.status}`);
+      }
+
+      function scheduleSharedSync() {
+        if (sharedMode) return;
+        const identity = getShareIdentity();
+        const owner = localStorage.getItem("dramione-owner-name")?.trim();
+        if (!identity || !owner) return;
+        clearTimeout(shareSyncTimer);
+        shareSyncTimer = setTimeout(() => {
+          shareSyncChain = shareSyncChain
+            .catch(() => {})
+            .then(() => syncSharedLibrary(owner, identity))
+            .catch(() => showToast("Не удалось обновить общую ссылку"));
+        }, 650);
+      }
+
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 1800);
+      }
+
+      function updateBookCount() {
+        $("#libraryTitle").textContent = sharedMode
+          ? (loadedSharedSnapshot ? `Драмиона by ${sharedSnapshot.owner}` : "Драмиона")
+          : "Моя драмиона";
+        $("#bookCount").textContent = `${books.length} ${bookWord(books.length)}`;
+      }
+
+      function startBookSparkles(id) {
+        sparklingBookId = id;
+        clearTimeout(sparkleTimer);
+        sparkleTimer = setTimeout(() => {
+          sparklingBookId = null;
+          document.querySelectorAll(".book.sparkle-burst").forEach((item) => item.classList.remove("sparkle-burst"));
+        }, 2050);
+      }
+
+      function bookDimensions(title) {
+        const length = title.trim().length;
+        const longestWord = Math.max(1, ...title.trim().split(/\s+/).map((word) => word.length));
+        const width = length <= 8 ? 42 : length <= 16 ? 48 : length <= 28 ? 54 : 60;
+        return {
+          width,
+          height: Math.min(180, 132 + Math.min(length, 28) + Math.max(0, longestWord - 6) * 4)
+        };
+      }
+
+      function ornamentMarkup(value) {
+        return ornamentOptions.find((option) => option.value === normalizedOrnament(value))?.markup ?? ornamentOptions[1].markup;
+      }
+
+      function requiredShelfCount(items) {
+        return Math.max(INITIAL_SHELF_COUNT, Math.max(-1, ...items.map((book) => Number(book.shelf) || 0)) + 2);
+      }
+
+      function shelfMetrics(shelfIndex) {
+        const target = document.querySelector(`.shelf[data-shelf="${shelfIndex}"] .shelf-books`);
+        if (!target) return { available: Math.max(280, viewport.clientWidth - 64), gap: 6 };
+        const styles = getComputedStyle(target);
+        const padding = (parseFloat(styles.paddingLeft) || 0) + (parseFloat(styles.paddingRight) || 0);
+        return {
+          available: Math.max(0, target.clientWidth - padding),
+          gap: parseFloat(styles.columnGap || styles.gap) || 6
+        };
+      }
+
+      function shelfCanAccept(shelfIndex, title, excludeId = null) {
+        const shelfBooks = books.filter((book) => book.shelf === shelfIndex && book.id !== excludeId);
+        const { available, gap } = shelfMetrics(shelfIndex);
+        const used = shelfBooks.reduce((sum, book) => sum + bookDimensions(book.title).width, 0) + Math.max(0, shelfBooks.length - 1) * gap;
+        return used + (shelfBooks.length ? gap : 0) + bookDimensions(title).width <= available;
+      }
+
+      function packBooksToWidth() {
+        const sequence = orderedBooks();
+        const { available, gap } = shelfMetrics(0);
+        let shelf = 0;
+        let position = 0;
+        let used = 0;
+        let changed = false;
+
+        sequence.forEach((book) => {
+          const width = bookDimensions(book.title).width;
+          const nextWidth = used + (position ? gap : 0) + width;
+          if (position && nextWidth > available) {
+            shelf += 1;
+            position = 0;
+            used = 0;
+          }
+          if (book.shelf !== shelf || book.position !== position) changed = true;
+          book.shelf = shelf;
+          book.position = position;
+          used += (position ? gap : 0) + width;
+          position += 1;
+        });
+
+        const neededShelves = Math.max(INITIAL_SHELF_COUNT, sequence.length ? shelf + 2 : 1);
+        const shellChanged = neededShelves !== shelfCount;
+        shelfCount = neededShelves;
+        if (changed) saveBooks();
+        if (shellChanged) renderShell();
+        return shellChanged;
+      }
+
+      function calculateDropPlacement(shelf, clientX, draggedId) {
+        const track = shelf.querySelector(".shelf-books");
+        if (!track) return null;
+        const stationaryBooks = [...track.querySelectorAll(".book")]
+          .filter((item) => item.dataset.id !== draggedId);
+        const trackRect = track.getBoundingClientRect();
+        let targetId = null;
+        let after = false;
+        let markerX = 3;
+
+        for (const candidate of stationaryBooks) {
+          const rect = candidate.getBoundingClientRect();
+          if (clientX < rect.left + rect.width / 2) {
+            targetId = candidate.dataset.id;
+            markerX = rect.left - trackRect.left - 3;
+            break;
+          }
+        }
+
+        if (!targetId && stationaryBooks.length) {
+          const lastBook = stationaryBooks.at(-1);
+          const rect = lastBook.getBoundingClientRect();
+          targetId = lastBook.dataset.id;
+          after = true;
+          markerX = rect.right - trackRect.left + 3;
+        }
+
+        track.style.setProperty("--drop-marker-x", `${Math.max(2, Math.min(markerX, trackRect.width - 6))}px`);
+        shelf.classList.add("drag-over");
+        return { shelfIndex: Number(shelf.dataset.shelf), targetId, after };
+      }
+
+      function dropPlacementAtPoint(clientX, clientY, draggedId) {
+        const shelf = document.elementsFromPoint(clientX, clientY)
+          .map((item) => item.closest?.(".shelf"))
+          .find(Boolean);
+        if (!shelf) return null;
+        clearDragHighlights();
+        return calculateDropPlacement(shelf, clientX, draggedId);
+      }
+
+      function renderShell() {
+        panorama.replaceChildren();
+        caseTitles.forEach((title, caseIndex) => {
+          const bookcase = document.createElement("section");
+          bookcase.className = "bookcase";
+          bookcase.dataset.case = caseIndex;
+          bookcase.setAttribute("aria-label", `Книжный шкаф: ${title}`);
+          bookcase.style.gridTemplateRows = `repeat(${shelfCount}, 196px)`;
+
+          const heading = document.createElement("div");
+          heading.className = "case-heading";
+          heading.textContent = title;
+          bookcase.append(heading);
+
+          for (let row = 0; row < shelfCount; row += 1) {
+            const shelfIndex = row;
+            const shelf = document.createElement("div");
+            shelf.className = "shelf";
+            shelf.dataset.shelf = shelfIndex;
+            shelf.innerHTML = `<span class="shelf-number">${String(shelfIndex + 1).padStart(2, "0")}</span><div class="shelf-books"></div>`;
+            bookcase.append(shelf);
+          }
+          panorama.append(bookcase);
+        });
+      }
+
+      function renderBooks({ keepEditor = false } = {}) {
+        if (packBooksToWidth()) {
+          renderBooks({ keepEditor });
+          return;
+        }
+        updateBookCount();
+        document.querySelectorAll(".shelf-books").forEach((shelf) => shelf.replaceChildren());
+        for (let shelfIndex = 0; shelfIndex < shelfCount; shelfIndex += 1) {
+          const target = document.querySelector(`.shelf[data-shelf="${shelfIndex}"] .shelf-books`);
+          const shelfBooks = books
+            .filter((book) => book.shelf === shelfIndex)
+            .sort((a, b) => a.position - b.position);
+          shelfBooks.forEach((book) => target.append(createBookElement(book)));
+        }
+        if (sharedMode) {
+          syncEditor();
+          return;
+        }
+        let addShelf = Array.from({ length: shelfCount }, (_, shelfIndex) => shelfIndex)
+          .find((shelfIndex) => shelfCanAccept(shelfIndex, "Новый фанфик"));
+        if (addShelf === undefined) {
+          shelfCount += 1;
+          renderShell();
+          renderBooks({ keepEditor });
+          return;
+        }
+        const shelfBookCount = books.filter((book) => book.shelf === addShelf).length;
+        document.querySelector(`.shelf[data-shelf="${addShelf}"] .shelf-books`).append(createAddSlot(addShelf, shelfBookCount));
+        if (!keepEditor) syncEditor();
+      }
+
+      function createAddSlot(shelfIndex, slotIndex) {
+        const element = document.createElement("button");
+        element.type = "button";
+        element.className = "add-slot";
+        element.textContent = "+";
+        element.style.height = `${ADD_SLOT_HEIGHTS[(shelfIndex + slotIndex) % ADD_SLOT_HEIGHTS.length]}px`;
+        element.style.width = `${bookDimensions("Новый фанфик").width}px`;
+        element.setAttribute("aria-label", `Добавить книгу на полку ${shelfIndex + 1}`);
+        element.addEventListener("click", () => addBook(shelfIndex));
+        return element;
+      }
+
+      function createBookElement(book) {
+        const element = document.createElement("button");
+        element.type = "button";
+        element.className = `book${book.id === selectedId ? " selected" : ""}${book.id === sparklingBookId ? " sparkle-burst" : ""}`;
+        element.dataset.id = book.id;
+        element.draggable = false;
+        element.title = book.title;
+        element.setAttribute("aria-label", `Выбрать книгу «${book.title}»`);
+        const dimensions = bookDimensions(book.title);
+        element.style.setProperty("--cover", book.color);
+        element.style.setProperty("--metal", book.metal);
+        element.style.setProperty("--book-text", bookTextColor(book.metal));
+        element.style.setProperty("--book-h", `${dimensions.height}px`);
+        element.style.setProperty("--book-w", `${dimensions.width}px`);
+        element.style.height = `${dimensions.height}px`;
+        element.style.width = `${dimensions.width}px`;
+        const ornament = ornamentMarkup(book.ornament);
+        const sparkles = book.id === sparklingBookId
+          ? '<span class="magic-sparkles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>'
+          : "";
+        element.innerHTML = `<span class="book-ornament book-ornament-top" aria-hidden="true">${ornament}</span><span class="book-title" aria-hidden="true"><span class="book-title-text"></span></span><span class="book-ornament book-ornament-bottom" aria-hidden="true">${ornament}</span>${sparkles}`;
+        element.querySelector(".book-title-text").textContent = book.title;
+        element.addEventListener("click", () => {
+          if (suppressBookClick) {
+            suppressBookClick = false;
+            return;
+          }
+          selectBook(book.id);
+        });
+        if (!sharedMode) {
+          setupPointerDrag(element, book);
+        }
+        return element;
+      }
+
+      function bookWord(count) {
+        const lastTwo = count % 100;
+        const last = count % 10;
+        if (lastTwo >= 11 && lastTwo <= 14) return "книг";
+        if (last === 1) return "книга";
+        if (last >= 2 && last <= 4) return "книги";
+        return "книг";
+      }
+
+      function selectBook(id, bringIntoView = true) {
+        if (!books.some((book) => book.id === id)) return;
+        if (sharedMode) {
+          showBookInfo(id);
+          return;
+        }
+        editorSnapshot = {
+          books: books.map((book) => ({ ...book })),
+          shelfCount
+        };
+        selectedId = id;
+        renderBooks();
+        if (window.innerWidth <= 680) toggleMobileEditor(true);
+        if (bringIntoView) revealSelectedBook();
+      }
+
+      function toggleMobileEditor(force) {
+        const editor = document.querySelector(".editor");
+        const shouldOpen = typeof force === "boolean" ? force : !editor.classList.contains("mobile-open");
+        editor.classList.toggle("mobile-open", shouldOpen);
+      }
+
+      function finishEditing({ cancel = false } = {}) {
+        const completedBookId = cancel ? null : selectedId;
+        if (cancel && editorSnapshot) {
+          books = editorSnapshot.books.map(normalizeBook);
+          shelfCount = editorSnapshot.shelfCount;
+          saveBooks();
+          renderShell();
+        }
+        if (completedBookId) startBookSparkles(completedBookId);
+        selectedId = null;
+        editorSnapshot = null;
+        toggleMobileEditor(false);
+        renderBooks();
+      }
+
+      function revealSelectedBook() {
+        const element = document.querySelector(`.book[data-id="${selectedId}"]`);
+        if (element && window.innerWidth > 680) element.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+
+      function syncSpinePreview(book) {
+        if (!book) return;
+        const preview = $("#spinePreview");
+        preview.style.setProperty("--preview-cover", book.color);
+        preview.style.setProperty("--preview-metal", book.metal);
+        preview.style.setProperty("--preview-text", bookTextColor(book.metal));
+        $("#spinePreviewTitle").textContent = book.title;
+        const markup = ornamentMarkup(book.ornament);
+        $("#previewOrnamentStart").innerHTML = markup;
+        $("#previewOrnamentEnd").innerHTML = markup;
+      }
+
+      function syncEditor() {
+        const book = selectedBook();
+        const editor = document.querySelector(".editor");
+        const workspace = document.querySelector(".workspace");
+        const layoutChanged = workspace.classList.contains("editing") !== Boolean(book);
+        workspace.classList.toggle("editing", Boolean(book));
+        editor.classList.toggle("has-selection", Boolean(book));
+        if (layoutChanged && window.innerWidth > 1000) requestAnimationFrame(() => renderBooks({ keepEditor: true }));
+        $("#titleInput").disabled = !book;
+        $("#descriptionInput").disabled = !book;
+        document.querySelectorAll(".metal-option").forEach((item) => { item.disabled = !book; });
+        document.querySelectorAll(".rating-star").forEach((item) => { item.disabled = !book; });
+        if (!book) {
+          editor.classList.remove("mobile-open");
+          return;
+        }
+
+        $("#titleInput").value = book.title;
+        $("#descriptionInput").value = book.description;
+        syncSpinePreview(book);
+        document.querySelectorAll(".swatch").forEach((item) => item.classList.toggle("active", item.dataset.value === book.color));
+        document.querySelectorAll(".ornament").forEach((item) => item.classList.toggle("active", item.dataset.value === normalizedOrnament(book.ornament)));
+        document.querySelectorAll(".metal-option").forEach((item) => {
+          const active = item.dataset.metal === book.metal;
+          item.classList.toggle("active", active);
+          item.setAttribute("aria-pressed", String(active));
+        });
+        document.querySelectorAll(".rating-star").forEach((item) => {
+          const value = Number(item.dataset.rating);
+          item.classList.toggle("active", value <= book.rating);
+          item.setAttribute("aria-checked", String(value === book.rating));
+        });
+      }
+
+      function updateSelected(patch, { render = true } = {}) {
+        const book = selectedBook();
+        if (!book) return;
+        Object.assign(book, patch);
+        saveBooks();
+        syncSpinePreview(book);
+        if (render) renderBooks();
+      }
+
+      function setupChoices() {
+        const palette = $("#palette");
+        const ornaments = $("#ornaments");
+        colors.forEach((color) => {
+          const swatch = document.createElement("button");
+          swatch.type = "button";
+          swatch.className = "swatch";
+          swatch.dataset.value = color;
+          swatch.style.setProperty("--swatch", color);
+          swatch.setAttribute("aria-label", `Цвет ${color}`);
+          swatch.addEventListener("click", () => updateSelected({ color }));
+          palette.append(swatch);
+        });
+        ornamentOptions.forEach((option) => {
+          const ornament = document.createElement("button");
+          ornament.type = "button";
+          ornament.className = `ornament${option.house ? " house-ornament" : ""}`;
+          ornament.dataset.value = option.value;
+          ornament.innerHTML = `${option.markup}${option.house ? `<span class="ornament-label">${option.house}</span>` : ""}`;
+          ornament.title = option.label;
+          ornament.setAttribute("aria-label", option.label);
+          ornament.addEventListener("click", () => updateSelected({ ornament: option.value }));
+          ornaments.append(ornament);
+        });
+        document.querySelectorAll(".metal-option").forEach((option) => {
+          option.addEventListener("click", () => updateSelected({ metal: option.dataset.metal }));
+        });
+        document.querySelectorAll(".rating-star").forEach((option) => {
+          option.addEventListener("click", () => {
+            updateSelected({ rating: Number(option.dataset.rating) }, { render: false });
+            syncEditor();
+          });
+        });
+      }
+
+      function clearDragHighlights() {
+        document.querySelectorAll(".drag-over").forEach((item) => item.classList.remove("drag-over"));
+        document.querySelectorAll(".shelf-books").forEach((item) => item.style.removeProperty("--drop-marker-x"));
+      }
+
+      function placeBook(id, shelfIndex, { targetId = null, after = false } = {}) {
+        if (sharedMode) return;
+        const book = books.find((item) => item.id === id);
+        if (!book || shelfIndex < 0 || shelfIndex >= shelfCount || targetId === id) return;
+
+        const previousShelf = book.shelf;
+        const sourceBooks = books
+          .filter((item) => item.shelf === previousShelf && item.id !== id)
+          .sort((a, b) => a.position - b.position);
+        sourceBooks.forEach((item, index) => { item.position = index; });
+
+        const targetBooks = books
+          .filter((item) => item.shelf === shelfIndex && item.id !== id)
+          .sort((a, b) => a.position - b.position);
+        const targetIndex = targetId
+          ? Math.max(0, targetBooks.findIndex((item) => item.id === targetId) + (after ? 1 : 0))
+          : targetBooks.length;
+        targetBooks.splice(Math.min(targetIndex, targetBooks.length), 0, book);
+        targetBooks.forEach((item, index) => {
+          item.shelf = shelfIndex;
+          item.position = index;
+        });
+
+        selectedId = null;
+        editorSnapshot = null;
+        toggleMobileEditor(false);
+        startBookSparkles(id);
+        saveBooks();
+        renderBooks();
+        if (previousShelf !== shelfIndex) showToast(`Книга перемещена на полку ${shelfIndex + 1}`);
+      }
+
+      function setupPointerDrag(element, book) {
+        let pointerId = null;
+        let startX = 0;
+        let startY = 0;
+        let dragging = false;
+        let placement = null;
+
+        element.addEventListener("pointerdown", (event) => {
+          if (!event.isPrimary || (event.pointerType === "mouse" && event.button !== 0)) return;
+          pointerId = event.pointerId;
+          startX = event.clientX;
+          startY = event.clientY;
+          dragging = false;
+          placement = null;
+          element.setPointerCapture(pointerId);
+        });
+
+        element.addEventListener("pointermove", (event) => {
+          if (pointerId !== event.pointerId) return;
+          if (!dragging && Math.hypot(event.clientX - startX, event.clientY - startY) < 8) return;
+          dragging = true;
+          activeDragId = book.id;
+          element.classList.add("direct-dragging");
+          placement = dropPlacementAtPoint(event.clientX, event.clientY, book.id);
+          event.preventDefault();
+        });
+
+        const finishPointerDrag = (event) => {
+          if (pointerId !== event.pointerId) return;
+          if (element.hasPointerCapture(pointerId)) element.releasePointerCapture(pointerId);
+          pointerId = null;
+          activeDragId = null;
+          element.classList.remove("direct-dragging");
+          clearDragHighlights();
+          if (!dragging) return;
+          suppressBookClick = true;
+          setTimeout(() => { suppressBookClick = false; }, 0);
+          if (placement) placeBook(book.id, placement.shelfIndex, placement);
+          dragging = false;
+          placement = null;
+        };
+
+        element.addEventListener("pointerup", finishPointerDrag);
+        element.addEventListener("pointercancel", (event) => {
+          if (pointerId !== event.pointerId) return;
+          pointerId = null;
+          activeDragId = null;
+          dragging = false;
+          placement = null;
+          element.classList.remove("direct-dragging");
+          clearDragHighlights();
+        });
+      }
+
+      function addBook(preferredShelf = null) {
+        if (sharedMode) return;
+        editorSnapshot = {
+          books: books.map((book) => ({ ...book })),
+          shelfCount
+        };
+        const shelfCounts = Array.from({ length: shelfCount }, (_, shelf) => books.filter((book) => book.shelf === shelf).length);
+        let shelf = Number.isInteger(preferredShelf) && shelfCanAccept(preferredShelf, "Новый фанфик")
+          ? preferredShelf
+          : shelfCounts.findIndex((_, shelfIndex) => shelfCanAccept(shelfIndex, "Новый фанфик"));
+        if (shelf === -1) {
+          shelf = shelfCount;
+          shelfCount += 1;
+          shelfCounts.push(0);
+          renderShell();
+        }
+        const id = `book-${Date.now()}`;
+        books.push({
+          id,
+          title: "Новый фанфик",
+          description: "",
+          rating: 0,
+          color: colors[0],
+          ornament: "spark",
+          metal: metals[0],
+          shelf,
+          position: shelfCounts[shelf]
+        });
+        selectedId = id;
+        startBookSparkles(id);
+        saveBooks();
+        renderBooks();
+        revealSelectedBook();
+        toggleMobileEditor(true);
+        $("#titleInput").focus();
+        $("#titleInput").select();
+        showToast("Новый фанфик добавлен");
+      }
+
+      function createShareId() {
+        const bytes = crypto.getRandomValues(new Uint8Array(6));
+        return [...bytes].map((value) => value.toString(16).padStart(2, "0")).join("").toUpperCase();
+      }
+
+      async function copyText(value) {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(value);
+          return;
+        }
+        const field = document.createElement("textarea");
+        field.value = value;
+        field.style.position = "fixed";
+        field.style.opacity = "0";
+        document.body.append(field);
+        field.select();
+        const copied = document.execCommand("copy");
+        field.remove();
+        if (!copied) throw new Error("Copy failed");
+      }
+
+      function openShareDialog() {
+        if (sharedMode) return;
+        const input = $("#ownerNameInput");
+        input.value = localStorage.getItem("dramione-owner-name") || "";
+        $("#shareDialog").showModal();
+        requestAnimationFrame(() => input.focus());
+      }
+
+      async function createShareLink(owner) {
+        const identity = getShareIdentity() || { id: createShareId(), token: createWriteToken() };
+        localStorage.setItem(SHARE_IDENTITY_KEY, JSON.stringify(identity));
+        localStorage.setItem("dramione-owner-name", owner);
+        clearTimeout(shareSyncTimer);
+        shareSyncChain = shareSyncChain.catch(() => {}).then(() => syncSharedLibrary(owner, identity));
+        await shareSyncChain;
+        const url = new URL(`${window.location.origin}${window.location.pathname}`);
+        url.searchParams.set("library", identity.id);
+        await copyText(url.toString());
+        $("#shareDialog").close();
+        showToast(`Ссылка ${identity.id} скопирована`);
+      }
+
+      function showBookInfo(id) {
+        const book = books.find((item) => item.id === id);
+        if (!book || !sharedMode) return;
+        viewedSharedBookId = id;
+        $("#bookInfoHeading").textContent = book.title;
+        $("#bookInfoDescription").textContent = book.description;
+        const rating = $("#bookInfoRating");
+        rating.textContent = book.rating ? `${"★".repeat(book.rating)}${"☆".repeat(5 - book.rating)}` : "Нет оценки";
+        rating.classList.toggle("is-empty", !book.rating);
+        rating.setAttribute("aria-label", book.rating ? `Оценка: ${book.rating} из 5` : "Нет оценки");
+        $("#bookInfoDialog").showModal();
+      }
+
+      function addSharedBookToMyLibrary() {
+        if (!sharedMode || !viewedSharedBookId) return;
+        const sharedBook = books.find((item) => item.id === viewedSharedBookId);
+        if (!sharedBook) return;
+        let ownerBooks;
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+          ownerBooks = Array.isArray(saved) ? saved.map(normalizeBook) : seedBooks();
+        } catch (_) {
+          ownerBooks = seedBooks();
+        }
+        const lastShelf = Math.max(0, ...ownerBooks.map((book) => Number(book.shelf) || 0));
+        const lastPosition = Math.max(-1, ...ownerBooks.filter((book) => (Number(book.shelf) || 0) === lastShelf).map((book) => Number(book.position) || 0));
+        ownerBooks.push({
+          id: `book-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
+          title: sharedBook.title,
+          description: sharedBook.description,
+          rating: sharedBook.rating,
+          color: sharedBook.color,
+          ornament: normalizedOrnament(sharedBook.ornament),
+          metal: normalizedMetal(sharedBook.metal),
+          shelf: lastShelf,
+          position: lastPosition + 1
+        });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(ownerBooks));
+        $("#bookInfoDialog").close();
+        showToast(`«${sharedBook.title}» добавлена к вам`);
+      }
+
+      function openDeleteDialog() {
+        if (sharedMode) return;
+        const book = selectedBook();
+        if (!book) return;
+        $("#deleteBookTitle").textContent = book.title;
+        $("#deleteDialog").showModal();
+      }
+
+      function deleteSelectedBook() {
+        if (sharedMode) return;
+        const book = selectedBook();
+        if (!book) return;
+        const title = book.title;
+        books = books.filter((item) => item.id !== book.id);
+        selectedId = null;
+        editorSnapshot = null;
+        $("#deleteDialog").close();
+        toggleMobileEditor(false);
+        saveBooks();
+        renderBooks();
+        showToast(`«${title}» удалена`);
+      }
+
+      function resetLibrary() {
+        const confirmed = window.confirm("Вернуть исходную библиотеку? Ваши изменения в этом браузере будут заменены.");
+        if (!confirmed) return;
+        books = seedBooks();
+        shelfCount = INITIAL_SHELF_COUNT;
+        selectedId = null;
+        editorSnapshot = null;
+        saveBooks();
+        renderShell();
+        renderBooks();
+        revealSelectedBook();
+        showToast("Демо-библиотека восстановлена");
+      }
+
+      renderShell();
+      setupChoices();
+      renderBooks();
+      if (sharedMode && !loadedSharedSnapshot) showToast("Не удалось загрузить библиотеку");
+
+      $("#editorCancel").addEventListener("click", () => finishEditing({ cancel: true }));
+      $("#editorClose").addEventListener("click", () => finishEditing({ cancel: true }));
+      $("#editorDone").addEventListener("click", () => finishEditing());
+      $("#deleteBookButton").addEventListener("click", openDeleteDialog);
+      $("#deleteCancel").addEventListener("click", () => $("#deleteDialog").close());
+      $("#deleteConfirm").addEventListener("click", deleteSelectedBook);
+      $("#headerAdd").addEventListener("click", () => addBook());
+      $("#headerShare").addEventListener("click", openShareDialog);
+      $("#shareCancel").addEventListener("click", () => $("#shareDialog").close());
+      $("#shareClose").addEventListener("click", () => $("#shareDialog").close());
+      $("#shareForm").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const owner = $("#ownerNameInput").value.trim();
+        if (!owner) {
+          $("#ownerNameInput").focus();
+          return;
+        }
+        try {
+          await createShareLink(owner);
+        } catch (_) {
+          showToast("Не удалось скопировать ссылку");
+        }
+      });
+      $("#bookInfoClose").addEventListener("click", () => $("#bookInfoDialog").close());
+      $("#addSharedBook").addEventListener("click", addSharedBookToMyLibrary);
+      [$("#shareDialog"), $("#bookInfoDialog"), $("#deleteDialog")].forEach((dialog) => {
+        dialog.addEventListener("click", (event) => {
+          if (event.target === dialog) dialog.close();
+        });
+      });
+      $("#titleInput").addEventListener("input", (event) => {
+        const value = event.target.value.trimStart();
+        updateSelected({ title: value || "Без названия" }, { render: false });
+        renderBooks({ keepEditor: true });
+      });
+      $("#titleInput").addEventListener("change", () => renderBooks());
+      $("#descriptionInput").addEventListener("input", (event) => {
+        updateSelected({ description: event.target.value }, { render: false });
+      });
+
+      window.addEventListener("storage", (event) => {
+        if (sharedMode || event.key !== STORAGE_KEY || !event.newValue) return;
+        try {
+          books = JSON.parse(event.newValue).map(normalizeBook);
+          shelfCount = requiredShelfCount(books);
+          if (selectedId && !books.some((book) => book.id === selectedId)) selectedId = null;
+          renderShell();
+          renderBooks();
+        } catch (_) { /* Ignore malformed cross-tab data. */ }
+      });
+
+      let resizeTimer = null;
+      window.addEventListener("resize", () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => renderBooks({ keepEditor: true }), 120);
+      });
+    })();
+  </script>
+</body>
+</html>
