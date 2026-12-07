@@ -1005,6 +1005,18 @@
       gap: 9px;
     }
 
+    .share-result-copy { margin-bottom: 12px; }
+    .share-link-output {
+      font-family: Arial, sans-serif;
+      font-size: .82rem;
+      color: var(--cream);
+      cursor: text;
+    }
+    .share-result-hint { margin: 10px 0 0; color: var(--muted); font-size: .78rem; line-height: 1.45; }
+    .share-footer[hidden],
+    #shareNameStep[hidden],
+    #shareResultStep[hidden] { display: none !important; }
+
     @media (max-width: 1000px) {
       .workspace, .workspace.editing { grid-template-columns: 1fr; }
       .editor { position: static; }
@@ -1222,13 +1234,24 @@
         </button>
       </div>
       <div class="sheet-body">
-        <p class="modal-copy">Имя увидит человек, которому вы отправите библиотеку</p>
-        <label class="field-label" for="ownerNameInput">Ваше имя</label>
-        <input class="text-input" id="ownerNameInput" name="ownerName" maxlength="40" autocomplete="name" required />
+        <div id="shareNameStep">
+          <p class="modal-copy">Имя увидит человек, которому вы отправите библиотеку</p>
+          <label class="field-label" for="ownerNameInput">Ваше имя</label>
+          <input class="text-input" id="ownerNameInput" name="ownerName" maxlength="40" autocomplete="name" required />
+        </div>
+        <div id="shareResultStep" hidden>
+          <p class="modal-copy share-result-copy">Скопируйте ссылку и отправьте её друзьям</p>
+          <input class="text-input share-link-output" id="shareLinkOutput" aria-label="Ссылка на библиотеку" readonly />
+          <p class="share-result-hint" id="shareCopyStatus" role="status" aria-live="polite">Если ссылка не копируется, попробуйте нажать кнопку «Скопировать» ещё раз</p>
+        </div>
       </div>
-      <div class="sheet-footer share-footer">
+      <div class="sheet-footer share-footer" id="shareNameFooter">
         <button class="button" id="shareCancel" type="button">Отмена</button>
-        <button class="button confirm" type="submit">Скопировать ссылку</button>
+        <button class="button confirm" type="submit">Поделиться</button>
+      </div>
+      <div class="sheet-footer share-footer" id="shareResultFooter" hidden>
+        <button class="button" id="shareResultDone" type="button">Готово</button>
+        <button class="button confirm" id="shareCopyButton" type="button">Скопировать</button>
       </div>
     </form>
   </dialog>
@@ -1997,8 +2020,10 @@
 
       async function copyText(value) {
         if (navigator.clipboard?.writeText) {
-          await navigator.clipboard.writeText(value);
-          return;
+          try {
+            await navigator.clipboard.writeText(value);
+            return;
+          } catch (_) { /* Try the direct selection fallback below. */ }
         }
         const field = document.createElement("textarea");
         field.value = value;
@@ -2011,8 +2036,49 @@
         if (!copied) throw new Error("Copy failed");
       }
 
+      function showShareNameStep() {
+        $("#shareTitle").textContent = "Как вас зовут?";
+        $("#shareNameStep").hidden = false;
+        $("#shareNameFooter").hidden = false;
+        $("#shareResultStep").hidden = true;
+        $("#shareResultFooter").hidden = true;
+        $("#shareCopyButton").textContent = "Скопировать";
+        $("#shareCopyStatus").textContent = "Если ссылка не копируется, попробуйте нажать кнопку «Скопировать» ещё раз";
+      }
+
+      function showShareResult(url) {
+        $("#shareTitle").textContent = "Ссылка готова";
+        $("#shareNameStep").hidden = true;
+        $("#shareNameFooter").hidden = true;
+        $("#shareResultStep").hidden = false;
+        $("#shareResultFooter").hidden = false;
+        $("#shareLinkOutput").value = url;
+        $("#shareCopyButton").textContent = "Скопировать";
+        $("#shareCopyStatus").textContent = "Если ссылка не копируется, попробуйте нажать кнопку «Скопировать» ещё раз";
+      }
+
+      async function copyVisibleShareLink() {
+        const field = $("#shareLinkOutput");
+        field.focus({ preventScroll: true });
+        field.select();
+        if (field.setSelectionRange) field.setSelectionRange(0, field.value.length);
+
+        try {
+          if (document.execCommand("copy")) return true;
+        } catch (_) { /* Try the Clipboard API next. */ }
+
+        if (navigator.clipboard?.writeText) {
+          try {
+            await navigator.clipboard.writeText(field.value);
+            return true;
+          } catch (_) { /* Keep the visible link selected for manual copying. */ }
+        }
+        return false;
+      }
+
       function openShareDialog() {
         if (sharedMode) return;
+        showShareNameStep();
         const input = $("#ownerNameInput");
         input.value = localStorage.getItem("dramione-owner-name") || "";
         $("#shareDialog").showModal();
@@ -2028,9 +2094,13 @@
         await shareSyncChain;
         const url = new URL(`${window.location.origin}${window.location.pathname}`);
         url.searchParams.set("library", identity.id);
-        await copyText(url.toString());
-        $("#shareDialog").close();
-        showToast(`Ссылка ${identity.id} скопирована`);
+        try {
+          await copyText(url.toString());
+          $("#shareDialog").close();
+          showToast(`Ссылка ${identity.id} скопирована`);
+        } catch (_) {
+          showShareResult(url.toString());
+        }
       }
 
       function showBookInfo(id) {
@@ -2127,6 +2197,20 @@
       $("#headerShare").addEventListener("click", openShareDialog);
       $("#shareCancel").addEventListener("click", () => $("#shareDialog").close());
       $("#shareClose").addEventListener("click", () => $("#shareDialog").close());
+      $("#shareResultDone").addEventListener("click", () => $("#shareDialog").close());
+      $("#shareCopyButton").addEventListener("click", async () => {
+        const button = $("#shareCopyButton");
+        const copied = await copyVisibleShareLink();
+        if (copied) {
+          button.textContent = "Скопировано";
+          $("#shareCopyStatus").textContent = "Ссылка скопирована — можно отправлять";
+          showToast("Ссылка скопирована");
+        } else {
+          button.textContent = "Ссылка выделена";
+          $("#shareCopyStatus").textContent = "Ссылка выделена: нажмите ⌘C или удерживайте поле и выберите «Скопировать»";
+          showToast("Ссылка выделена");
+        }
+      });
       $("#shareForm").addEventListener("submit", async (event) => {
         event.preventDefault();
         const owner = $("#ownerNameInput").value.trim();
@@ -2137,7 +2221,7 @@
         try {
           await createShareLink(owner);
         } catch (_) {
-          showToast("Не удалось скопировать ссылку");
+          showToast("Не удалось создать ссылку");
         }
       });
       $("#bookInfoClose").addEventListener("click", () => $("#bookInfoDialog").close());
