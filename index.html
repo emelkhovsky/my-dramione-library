@@ -1295,6 +1295,12 @@
 
     @media (max-width: 680px) {
       .app { padding: 0 0 112px; }
+      .auth-sheet { max-height: calc(100dvh - 8px); }
+      .auth-sheet .sheet-header { padding-bottom: 10px; }
+      .auth-sheet .auth-migration { margin-bottom: 12px; padding: 9px 10px; }
+      .auth-sheet .auth-segments { margin-bottom: 12px; }
+      .auth-sheet .auth-form { gap: 11px; }
+      .auth-sheet .auth-helper { margin-top: 4px; line-height: 1.3; }
       .topbar { padding: 15px 13px; border-radius: 0; }
       .topbar-row { gap: 10px; }
       h1 { font-size: clamp(1rem, 4.7vw, 1.18rem); }
@@ -2104,6 +2110,9 @@
         $("#authSubmit").textContent = registering ? "Зарегистрироваться" : "Войти";
         $("#authMigrationNotice").innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7v3H3v10h18V12h-2V9a7 7 0 0 0-7-7Zm0 3a4 4 0 0 1 4 4v3H8V9a4 4 0 0 1 4-4Z"/></svg>${authMigrationText()}`;
         $("#authError").textContent = "";
+        const body = $("#authDialog .sheet-body");
+        if (!registering) body.scrollTop = 0;
+        else requestAnimationFrame(() => $("#authPasswordConfirmField").scrollIntoView({ block: "nearest" }));
       }
 
       async function submitAuth(event) {
