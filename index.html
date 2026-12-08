@@ -213,10 +213,16 @@
 
     .button {
       min-height: 42px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       border: 1px solid var(--line-soft);
       border-radius: 999px;
       background: #22231f;
       padding: 9px 16px;
+      color: inherit;
+      text-align: center;
+      text-decoration: none;
       cursor: pointer;
       transition: border-color .2s ease, background .2s ease, transform .2s ease;
     }
@@ -1203,6 +1209,14 @@
       line-height: 1.42;
     }
     .auth-helper strong { color: var(--gold-pale); font-weight: 650; }
+    .auth-password-warning {
+      margin: -2px 0 0;
+      border-left: 2px solid var(--gold);
+      padding-left: 10px;
+      color: var(--gold-pale);
+      font-size: .78rem;
+      line-height: 1.45;
+    }
     .auth-migration {
       margin: 0 0 18px;
       border: 1px solid rgba(201,173,114,.34);
@@ -1269,7 +1283,7 @@
     .auth-footer { display: grid; grid-template-columns: minmax(0,.82fr) minmax(0,1.18fr); gap: 9px; }
     .auth-footer.single { grid-template-columns: 1fr; }
     .auth-footer[hidden], #authGuestView[hidden], #authAccountView[hidden],
-    #authUsernameField[hidden], #authSignInCopy[hidden] { display: none !important; }
+    #authPasswordConfirmField[hidden], #authPasswordWarning[hidden] { display: none !important; }
     .button.sign-out { border-color: rgba(224,127,116,.55); color: #efafa7; }
 
     @media (max-width: 1000px) {
@@ -1587,13 +1601,26 @@
       <div class="sheet-body">
         <div id="authGuestView">
           <p class="auth-migration" id="authMigrationNotice"></p>
-          <p class="modal-copy" id="authSignInCopy">Вход откроется на защищённой странице. Библиотека не хранит ваш пароль</p>
+          <div class="auth-segments" role="tablist" aria-label="Режим авторизации">
+            <button class="auth-segment active" id="authLoginMode" type="button" role="tab" aria-selected="true">Войти</button>
+            <button class="auth-segment" id="authRegisterMode" type="button" role="tab" aria-selected="false">Регистрация</button>
+          </div>
           <form class="auth-form" id="authForm">
-            <div class="auth-field" id="authUsernameField" hidden>
+            <div class="auth-field">
               <label class="field-label" for="authUsername">Логин</label>
               <input class="text-input" id="authUsername" name="username" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="например, dramione_reader" required />
               <p class="auth-helper" id="authUsernameHint">Логин будут видеть другие пользователи. Он должен быть уникальным</p>
             </div>
+            <div class="auth-field">
+              <label class="field-label" for="authPassword">Пароль</label>
+              <input class="text-input" id="authPassword" name="password" type="password" minlength="8" maxlength="128" autocomplete="current-password" required />
+              <p class="auth-helper">Минимум 8 символов</p>
+            </div>
+            <div class="auth-field" id="authPasswordConfirmField" hidden>
+              <label class="field-label" for="authPasswordConfirm">Повторите пароль</label>
+              <input class="text-input" id="authPasswordConfirm" name="passwordConfirm" type="password" minlength="8" maxlength="128" autocomplete="new-password" />
+            </div>
+            <p class="auth-password-warning" id="authPasswordWarning" hidden>Восстановления пароля пока нет — сохраните пароль</p>
             <p class="auth-error" id="authError" role="alert" aria-live="polite"></p>
           </form>
         </div>
@@ -1611,7 +1638,7 @@
       </div>
       <div class="sheet-footer auth-footer" id="authGuestFooter">
         <button class="button" id="authCancel" type="button">Не сейчас</button>
-        <button class="button confirm" id="authSubmit" type="submit" form="authForm">Войти безопасно</button>
+        <button class="button confirm" id="authSubmit" type="submit" form="authForm">Войти</button>
       </div>
       <div class="sheet-footer auth-footer" id="authAccountFooter" hidden>
         <button class="button sign-out" id="authSignOut" type="button">Выйти</button>
@@ -1660,9 +1687,7 @@
       const API_ORIGIN = window.location.hostname === "emelkhovsky.github.io"
         ? "https://my-dramione-library.kittie52nn.chatgpt.site"
         : "";
-      const LOCAL_DEMO = window.location.protocol === "file:"
-        || window.location.hostname === "127.0.0.1"
-        || window.location.hostname === "localhost";
+      const LOCAL_DEMO = window.location.protocol === "file:";
       const INITIAL_BOOKS_PER_SHELF = 5;
       const INITIAL_SHELF_COUNT = 6;
       const ADD_SLOT_HEIGHTS = [126, 146, 164, 138, 154];
@@ -1752,6 +1777,7 @@
       let accountSyncChain = Promise.resolve();
       let authSession = null;
       let authReturnError = false;
+      let authMode = "login";
       let pendingShareAfterAuth = false;
       let pendingAddShelf = null;
       let viewedDecorId = null;
@@ -1967,7 +1993,7 @@
         }
 
         authSession = loadAuthSession();
-        if (sharedMode || !authSession?.token || LOCAL_DEMO) return;
+        if (sharedMode || !authSession?.token) return;
 
         try {
           const data = await apiRequest("/api/auth/me");
@@ -1978,17 +2004,7 @@
           };
           if (!authSession.username) return;
 
-          let accountBooks = normalizeAccountBooks(data.books);
-          const deviceOwner = localStorage.getItem(AUTH_DEVICE_OWNER_KEY);
-          if (!deviceOwner && books.length) {
-            const merged = await apiRequest("/api/account/merge", {
-              method: "POST",
-              body: JSON.stringify({ books: accountPayload(), legacyShare: legacySharePayload() })
-            });
-            accountBooks = normalizeAccountBooks(merged.books);
-          }
-
-          books = accountBooks;
+          books = normalizeAccountBooks(data.books);
           localStorage.setItem(STORAGE_KEY, JSON.stringify(books));
           localStorage.setItem(AUTH_DEVICE_OWNER_KEY, authSession.accountKey);
           localStorage.setItem("dramione-owner-name", authSession.username);
@@ -2010,7 +2026,7 @@
         button.classList.toggle("signed-in", signedIn);
         initial.hidden = !signedIn;
         initial.textContent = signedIn ? authSession.username.slice(0, 1).toUpperCase() : "";
-        const label = signedIn ? `Профиль @${authSession.username}` : (authSession?.token ? "Завершить регистрацию" : "Войти");
+        const label = signedIn ? `Профиль @${authSession.username}` : "Войти";
         button.setAttribute("aria-label", label);
         button.title = label;
         $("#accountButtonLabel").textContent = label;
@@ -2030,11 +2046,14 @@
       function authMigrationText() {
         const count = ownedBookCount();
         const sharePrefix = pendingShareAfterAuth ? "Чтобы поделиться библиотекой, сначала войдите. " : "";
-        if (authSession?.token && !authSession.username) {
-          return `${sharePrefix}Придумайте уникальный логин — его будут видеть другие пользователи. ${count ? `Все ${count} ${bookWord(count)} останутся на месте.` : "Будущие книги сохранятся в аккаунте."}`;
+        if (authMode === "register") {
+          const deviceOwner = localStorage.getItem(AUTH_DEVICE_OWNER_KEY);
+          if (deviceOwner) return `${sharePrefix}Книги на устройстве принадлежат другому аккаунту и не будут смешаны с новым.`;
+          if (count) return `${sharePrefix}После регистрации все ${count} ${bookWord(count)} перейдут в аккаунт и останутся на месте.`;
+          return `${sharePrefix}Создайте аккаунт, чтобы сохранять книги и открывать их на других устройствах.`;
         }
         if (!count) return `${sharePrefix}Войдите, чтобы будущие книги сохранялись и были доступны на других устройствах.`;
-        return `${sharePrefix}У вас уже ${count} ${bookWord(count)} на этом устройстве. После входа они сохранятся в аккаунте — ничего не пропадёт.`;
+        return `${sharePrefix}После входа загрузится полка аккаунта. Книги разных аккаунтов не смешиваются.`;
       }
 
       function showAccountView() {
@@ -2050,16 +2069,11 @@
       }
 
       function showAuthForm() {
-        const needsUsername = Boolean(authSession?.token && !authSession.username);
         $("#authGuestView").hidden = false;
         $("#authGuestFooter").hidden = false;
         $("#authAccountView").hidden = true;
         $("#authAccountFooter").hidden = true;
-        $("#authTitle").textContent = needsUsername ? "Придумайте логин" : "Войти";
-        $("#authUsernameField").hidden = !needsUsername;
-        $("#authSignInCopy").hidden = needsUsername;
-        $("#authSubmit").textContent = needsUsername ? "Сохранить логин" : "Войти безопасно";
-        $("#authMigrationNotice").innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7v3H3v10h18V12h-2V9a7 7 0 0 0-7-7Zm0 3a4 4 0 0 1 4 4v3H8V9a4 4 0 0 1 4-4Z"/></svg>${authMigrationText()}`;
+        setAuthMode(authMode);
         $("#authError").textContent = authReturnError ? "Не удалось завершить вход — попробуйте ещё раз" : "";
       }
 
@@ -2068,49 +2082,73 @@
         if (authSession?.username) showAccountView();
         else showAuthForm();
         $("#authDialog").showModal();
-        if (authSession?.token && !authSession.username) requestAnimationFrame(() => $("#authUsername").focus());
+        requestAnimationFrame(() => $("#authUsername").focus());
       }
 
       function validUsername(value) {
         return /^[A-Za-zА-Яа-яЁё0-9_]{3,20}$/u.test(value);
       }
 
-      function startSignIn() {
-        if (LOCAL_DEMO) {
-          $("#authError").textContent = "Вход доступен на опубликованном сайте";
-          return;
-        }
-        const returnUrl = new URL(window.location.href);
-        returnUrl.search = "";
-        returnUrl.hash = "";
-        window.location.assign(`${API_ORIGIN}/auth/start?return=${encodeURIComponent(returnUrl.toString())}`);
+      function setAuthMode(mode) {
+        authMode = mode === "register" ? "register" : "login";
+        const registering = authMode === "register";
+        $("#authTitle").textContent = registering ? "Регистрация" : "Войти";
+        $("#authLoginMode").classList.toggle("active", !registering);
+        $("#authRegisterMode").classList.toggle("active", registering);
+        $("#authLoginMode").setAttribute("aria-selected", String(!registering));
+        $("#authRegisterMode").setAttribute("aria-selected", String(registering));
+        $("#authPasswordConfirmField").hidden = !registering;
+        $("#authPasswordConfirm").required = registering;
+        $("#authPassword").autocomplete = registering ? "new-password" : "current-password";
+        $("#authPasswordWarning").hidden = !registering;
+        $("#authSubmit").textContent = registering ? "Зарегистрироваться" : "Войти";
+        $("#authMigrationNotice").innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7v3H3v10h18V12h-2V9a7 7 0 0 0-7-7Zm0 3a4 4 0 0 1 4 4v3H8V9a4 4 0 0 1 4-4Z"/></svg>${authMigrationText()}`;
+        $("#authError").textContent = "";
       }
 
       async function submitAuth(event) {
         event.preventDefault();
-        if (!authSession?.token) {
-          startSignIn();
-          return;
-        }
-
         const username = $("#authUsername").value.trim();
+        const password = $("#authPassword").value;
+        const passwordConfirm = $("#authPasswordConfirm").value;
         const error = $("#authError");
         if (!validUsername(username)) {
           error.textContent = "Логин: от 3 до 20 букв, цифр или знаков подчёркивания";
           $("#authUsername").focus();
           return;
         }
+        if (password.length < 8 || password.length > 128) {
+          error.textContent = "Пароль должен содержать от 8 до 128 символов";
+          $("#authPassword").focus();
+          return;
+        }
+        if (authMode === "register" && password !== passwordConfirm) {
+          error.textContent = "Пароли не совпадают";
+          $("#authPasswordConfirm").focus();
+          return;
+        }
 
         const submit = $("#authSubmit");
         submit.disabled = true;
+        $("#authLoginMode").disabled = true;
+        $("#authRegisterMode").disabled = true;
         error.textContent = "";
         try {
-          const data = await apiRequest("/api/auth/profile", {
+          const registering = authMode === "register";
+          const deviceOwner = localStorage.getItem(AUTH_DEVICE_OWNER_KEY);
+          const data = await apiRequest(registering ? "/api/auth/register" : "/api/auth/login", {
             method: "POST",
-            body: JSON.stringify({ username, books: accountPayload(), legacyShare: legacySharePayload() })
+            body: JSON.stringify(registering
+              ? {
+                  username,
+                  password,
+                  books: deviceOwner ? [] : accountPayload(),
+                  legacyShare: deviceOwner ? null : legacySharePayload()
+                }
+              : { username, password })
           });
-          authSession.username = data.username;
-          authSession.accountKey = data.accountKey;
+          storeAuthToken(data.token);
+          authSession = { token: data.token, username: data.username, accountKey: data.accountKey };
           books = normalizeAccountBooks(data.books);
           shelfCount = requiredShelfCount(books);
           localStorage.setItem(STORAGE_KEY, JSON.stringify(books));
@@ -2120,16 +2158,18 @@
           renderBooks({ pack: true });
           updateAccountUI();
           $("#authDialog").close();
-          showToast(`Вы вошли как @${authSession.username}`);
+          $("#authForm").reset();
+          authMode = "login";
+          showToast(registering ? `Аккаунт @${authSession.username} создан` : `Вы вошли как @${authSession.username}`);
           const shouldShare = pendingShareAfterAuth;
           pendingShareAfterAuth = false;
           if (shouldShare) requestAnimationFrame(() => openShareDialog());
         } catch (requestError) {
-          error.textContent = requestError.status === 409
-            ? "Этот логин уже занят — попробуйте другой"
-            : requestError.message;
+          error.textContent = requestError.message;
         } finally {
           submit.disabled = false;
+          $("#authLoginMode").disabled = false;
+          $("#authRegisterMode").disabled = false;
         }
       }
 
@@ -2137,6 +2177,7 @@
         try { await apiRequest("/api/auth/session", { method: "DELETE" }); } catch (_) { /* Local sign-out must still work. */ }
         localStorage.removeItem(AUTH_SESSION_KEY);
         authSession = null;
+        authMode = "login";
         pendingShareAfterAuth = false;
         updateAccountUI();
         $("#authDialog").close();
@@ -3074,6 +3115,8 @@
       $("#headerShare").addEventListener("click", openShareDialog);
       $("#headerAccount").addEventListener("click", () => openAuthDialog());
       $("#authReminderButton").addEventListener("click", () => openAuthDialog());
+      $("#authLoginMode").addEventListener("click", () => setAuthMode("login"));
+      $("#authRegisterMode").addEventListener("click", () => setAuthMode("register"));
       $("#shareClose").addEventListener("click", () => $("#shareDialog").close());
       $("#shareResultDone").addEventListener("click", () => $("#shareDialog").close());
       $("#shareCopyButton").addEventListener("click", async () => {
